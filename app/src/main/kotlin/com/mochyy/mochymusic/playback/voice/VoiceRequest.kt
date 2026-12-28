@@ -87,6 +87,9 @@ object VoiceSearch {
         if (DownloadWords.matches(own)) return VoiceRequest.Downloads(shuffle)
         if ((focus.isNullOrEmpty() || focus == FocusAny) && ResumeWords.matches(text)) return if (shuffle) VoiceRequest.Liked(shuffle = true) else VoiceRequest.Resume
 
+        // "la playlist gym" or "mi lista gym": spanish for one of your playlists
+        SpanishPlaylist.find(text)?.let { return VoiceRequest.Playlist(it.groupValues[1], shuffle) }
+
         val byFocus = when (focus) {
             FocusArtist -> artistName.ifEmpty { text }.ifEmpty { null }?.let { VoiceRequest.Artist(it, shuffle) }
             FocusAlbum -> albumTitle.ifEmpty { text }.ifEmpty { null }?.let { VoiceRequest.Album(it, artistName.ifEmpty { null }, shuffle) }
@@ -146,15 +149,16 @@ object VoiceSearch {
         MediaStore.EXTRA_MEDIA_GENRE,
         MediaStore.EXTRA_MEDIA_PLAYLIST,
     )
-    private val Filler = setOf("my", "the", "a", "playlist")
+    private val Filler = setOf("my", "the", "a", "playlist", "mi", "la", "lista")
     private val Accents = Regex("\\p{InCombiningDiacriticalMarks}+")
     private val NotWord = Regex("[^\\p{L}\\p{N}]+")
     private val Spaces = Regex("\\s+")
-    private val OnMochy = Regex("(^|\\s+)(on|in|from|with|using)\\s+mochy(\\s+music)?\\s*$", RegexOption.IGNORE_CASE)
-    private val PlayWord = Regex("^play\\s+", RegexOption.IGNORE_CASE)
+    private val OnMochy = Regex("(^|\\s+)(on|in|from|with|using|en|con)\\s+mochy(\\s+music)?\\s*$", RegexOption.IGNORE_CASE)
+    private val PlayWord = Regex("^(play|pon[eé]|poneme|poner|pon|reproduc[ií]|reproducir)\\s+", RegexOption.IGNORE_CASE)
+    private val SpanishPlaylist = Regex("^(?:(?:la|mi)\\s+)?(?:playlist|lista)\\s+(?:de\\s+reproducci[oó]n\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val ShuffleWords = Regex("^shuffle\\b\\s*|\\s*\\bon shuffle$|\\s*\\bshuffled$", RegexOption.IGNORE_CASE)
     private val LikedWords = Regex(
-        "^(my\\s+)?((liked|favou?rite|loved)\\s+(songs|music|tracks)|likes|favou?rites|(songs|music)\\s+i\\s+(like|liked|love))$",
+        "^(my\\s+)?((liked|favou?rite|loved)\\s+(songs|music|tracks)|likes|favou?rites|(songs|music)\\s+i\\s+(like|liked|love)|(mis\\s+)?(me gusta|favorit[oa]s))$",
         RegexOption.IGNORE_CASE,
     )
     private val ResumeWords = Regex("^((some\\s+)?(music|songs)|something)$", RegexOption.IGNORE_CASE)
